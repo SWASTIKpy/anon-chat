@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/chatinterface.tsx","./src/components/holdtoleavebutton.tsx","./src/components/matchmakingform.tsx","./src/components/mobilepreferencesdialog.tsx","./src/components/starlitcanvas.tsx","./src/components/starlitplaceholder.tsx","./src/data/hobbies.ts","./src/store/usechatstore.ts"],"version":"5.9.3"}
