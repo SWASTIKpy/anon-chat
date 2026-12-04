@@ -22,6 +22,15 @@ CORS_ORIGINS = [
     ).split(",")
     if origin.strip()
 ]
+for vercel_host in (
+    os.getenv("VERCEL_URL"),
+    os.getenv("VERCEL_BRANCH_URL"),
+    os.getenv("VERCEL_PROJECT_PRODUCTION_URL"),
+):
+    if vercel_host:
+        origin = f"https://{vercel_host.strip()}"
+        if origin not in CORS_ORIGINS:
+            CORS_ORIGINS.append(origin)
 ROOM_TTL_SECONDS = int(os.getenv("ROOM_TTL_SECONDS", "3600"))
 
 # Lightweight Hindi + English abuse filter

@@ -1,0 +1,16 @@
+# Dependencies & virtualenvs
+node_modules/
+backend/.venv/
+__pycache__/
+*.pyc
+
+# Build & deploy outputs
+frontend/dist/
+.vercel/
+
+# Local environment files
+.env
+.env.local
+backend/.env
+frontend/.env
+frontend/.env.local
