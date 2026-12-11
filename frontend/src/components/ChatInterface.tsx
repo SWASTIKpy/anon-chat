@@ -10,9 +10,11 @@ import {
 import {
   AlertCircle,
   ArrowDown,
+  Flag,
   RotateCw,
   Send,
   SlidersHorizontal,
+  VolumeX,
 } from 'lucide-react';
 import { ChatMessage, GroupSize, useChatStore } from '../store/useChatStore';
 import { HoldToLeaveButton } from './HoldToLeaveButton';
@@ -80,11 +82,15 @@ export function ChatInterface() {
     clientId,
     occupancy,
     messages,
+    mutedPeerIds,
+    reportedPeerIds,
     status,
     preferences,
     addMessage,
     updateMessageDelivery,
     setOccupancy,
+    toggleMutePeer,
+    markPeerReported,
     setStatus,
     setKickedReason,
     leaveMatch,
@@ -435,6 +441,37 @@ export function ChatInterface() {
     });
   };
 
+  const handleMutePeer = (peerId: string, peerLabel: string) => {
+    toggleMutePeer(peerId);
+    addMessage({
+      id: `sys-mute-${Date.now()}-${Math.random()}`,
+      senderId: 'system',
+      type: 'system',
+      text: `Muted ${peerLabel} for this session`,
+      timestamp: Date.now(),
+    });
+  };
+
+  const handleReportPeer = (peerId: string, peerLabel: string) => {
+    if (reportedPeerIds.includes(peerId)) return;
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(
+        JSON.stringify({
+          type: 'report',
+          targetId: peerId,
+        })
+      );
+    }
+    markPeerReported(peerId);
+    addMessage({
+      id: `sys-report-${Date.now()}-${Math.random()}`,
+      senderId: 'system',
+      type: 'system',
+      text: `Reported and muted ${peerLabel}`,
+      timestamp: Date.now(),
+    });
+  };
+
   const handleSend = (e: FormEvent) => {
     e.preventDefault();
     submitMessage();
@@ -621,6 +658,10 @@ export function ChatInterface() {
                   msg.timestamp - prev.timestamp < GROUP_WINDOW_MS;
 
                 const isOwn = msg.senderId === clientId;
+                if (!isOwn && mutedPeerIds.includes(msg.senderId)) {
+                  return null;
+                }
+
                 const peerNumber = peerIndexMap.get(msg.senderId) ?? 1;
                 const peerLabel = getSomeLabel(peerNumber);
                 const peerDotClass =
@@ -658,6 +699,34 @@ export function ChatInterface() {
                           {isOwn ? 'You' : peerLabel}
                         </span>
                         <span>{time}</span>
+                        {!isOwn && (
+                          <span className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleMutePeer(msg.senderId, peerLabel)
+                              }
+                              aria-label={`Mute ${peerLabel}`}
+                              title={`Mute ${peerLabel}`}
+                              className="inline-flex h-5 items-center gap-1 rounded px-1.5 text-[10px] text-zinc-400 transition hover:bg-white/10 hover:text-zinc-200"
+                            >
+                              <VolumeX className="h-3 w-3" />
+                              <span>Mute</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleReportPeer(msg.senderId, peerLabel)
+                              }
+                              aria-label={`Report ${peerLabel}`}
+                              title={`Report ${peerLabel}`}
+                              className="inline-flex h-5 items-center gap-1 rounded px-1.5 text-[10px] text-zinc-400 transition hover:bg-red-500/15 hover:text-red-300"
+                            >
+                              <Flag className="h-3 w-3" />
+                              <span>Report</span>
+                            </button>
+                          </span>
+                        )}
                       </div>
                     )}
                     <div

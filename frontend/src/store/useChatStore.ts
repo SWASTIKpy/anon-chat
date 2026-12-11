@@ -36,6 +36,8 @@ interface ChatState {
   channel_id: string | null;
   occupancy: number;
   messages: ChatMessage[];
+  mutedPeerIds: string[];
+  reportedPeerIds: string[];
   status: ConnectionStatus;
   error: string | null;
   kickedReason: string | null;
@@ -56,6 +58,8 @@ interface ChatState {
     failureReason?: string
   ) => void;
   setOccupancy: (occupancy: number) => void;
+  toggleMutePeer: (peerId: string) => void;
+  markPeerReported: (peerId: string) => void;
   setStatus: (status: ConnectionStatus) => void;
   setError: (error: string | null) => void;
   setKickedReason: (reason: string | null) => void;
@@ -84,6 +88,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
   channel_id: null,
   occupancy: 1,
   messages: [],
+  mutedPeerIds: [],
+  reportedPeerIds: [],
   status: 'idle',
   error: null,
   kickedReason: null,
@@ -144,8 +150,17 @@ export const useChatStore = create<ChatState>((set, get) => ({
       });
 
       if (!response.ok) {
-        const detail = await response.text();
-        throw new Error(detail || `Matchmaking failed (${response.status})`);
+        const detailText = await response.text();
+        let message = detailText || `Matchmaking failed (${response.status})`;
+        try {
+          const parsed = JSON.parse(detailText) as { detail?: string };
+          if (typeof parsed.detail === 'string') {
+            message = parsed.detail;
+          }
+        } catch {
+          // Keep plain text detail
+        }
+        throw new Error(message);
       }
 
       const data = (await response.json()) as { channel_id: string };
@@ -153,6 +168,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
         channel_id: data.channel_id,
         occupancy: 1,
         messages: [],
+        mutedPeerIds: [],
+        reportedPeerIds: [],
         status: 'connecting',
         error: null,
         kickedReason: null,
@@ -188,6 +205,24 @@ export const useChatStore = create<ChatState>((set, get) => ({
     })),
 
   setOccupancy: (occupancy) => set({ occupancy }),
+  toggleMutePeer: (peerId) =>
+    set((state) => {
+      const exists = state.mutedPeerIds.includes(peerId);
+      return {
+        mutedPeerIds: exists
+          ? state.mutedPeerIds.filter((id) => id !== peerId)
+          : [...state.mutedPeerIds, peerId],
+      };
+    }),
+  markPeerReported: (peerId) =>
+    set((state) => ({
+      reportedPeerIds: state.reportedPeerIds.includes(peerId)
+        ? state.reportedPeerIds
+        : [...state.reportedPeerIds, peerId],
+      mutedPeerIds: state.mutedPeerIds.includes(peerId)
+        ? state.mutedPeerIds
+        : [...state.mutedPeerIds, peerId],
+    })),
   setStatus: (status) => set({ status }),
   setError: (error) => set({ error }),
   setKickedReason: (kickedReason) => set({ kickedReason }),
@@ -197,6 +232,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
       channel_id: null,
       occupancy: 1,
       messages: [],
+      mutedPeerIds: [],
+      reportedPeerIds: [],
       status: 'idle',
       error: null,
     }),

@@ -2,13 +2,15 @@ import asyncio
 import json
 import os
 import re
+import time
 import uuid
+from collections import deque
 from contextlib import asynccontextmanager
 from typing import Literal
 
 import redis.asyncio as redis
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -32,6 +34,34 @@ for vercel_host in (
         if origin not in CORS_ORIGINS:
             CORS_ORIGINS.append(origin)
 ROOM_TTL_SECONDS = int(os.getenv("ROOM_TTL_SECONDS", "3600"))
+MATCH_RATE_LIMIT = int(os.getenv("MATCH_RATE_LIMIT", "12"))
+MATCH_RATE_WINDOW_SECONDS = int(os.getenv("MATCH_RATE_WINDOW_SECONDS", "60"))
+WS_CONN_RATE_LIMIT = int(os.getenv("WS_CONN_RATE_LIMIT", "20"))
+WS_MSG_RATE_LIMIT = 8
+WS_MSG_RATE_WINDOW_SECONDS = 5.0
+WS_MAX_MESSAGE_CHARS = 2000
+
+RATE_LIMIT_LUA = """
+local key = KEYS[1]
+local window = tonumber(ARGV[1])
+local count = redis.call("INCR", key)
+if count == 1 then
+    redis.call("EXPIRE", key, window)
+end
+return count
+"""
+
+
+def get_client_ip(headers, client) -> str:
+    forwarded = headers.get("x-forwarded-for")
+    if forwarded:
+        first_ip = forwarded.split(",")[0].strip()
+        if first_ip:
+            return first_ip
+    real_ip = headers.get("x-real-ip")
+    if real_ip:
+        return real_ip.strip()
+    return client.host if client else "unknown"
 
 # Lightweight Hindi + English abuse filter
 BLOCKED_TERMS_PATTERN = re.compile(
@@ -200,6 +230,7 @@ async def lifespan(app: FastAPI):
     app.state.redis = client
     app.state.matchmake_script = client.register_script(MATCHMAKE_LUA)
     app.state.leave_room_script = client.register_script(LEAVE_ROOM_LUA)
+    app.state.rate_limit_script = client.register_script(RATE_LIMIT_LUA)
     try:
         yield
     finally:
@@ -227,7 +258,18 @@ async def health() -> dict[str, str]:
 
 
 @app.post("/api/match", response_model=MatchResponse)
-async def matchmake(payload: MatchRequest) -> MatchResponse:
+async def matchmake(payload: MatchRequest, request: Request) -> MatchResponse:
+    client_ip = get_client_ip(request.headers, request.client)
+    rl_count = await request.app.state.rate_limit_script(
+        keys=[f"rl:match:{client_ip}"],
+        args=[str(MATCH_RATE_WINDOW_SECONDS)],
+    )
+    if int(rl_count) > MATCH_RATE_LIMIT:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many match requests. Wait a moment and try again.",
+        )
+
     capacity = GROUP_CAPACITIES[payload.group_size]
     normalized_hobbies = "|".join(
         sorted({h.strip().lower() for h in payload.hobbies if h.strip()})
@@ -255,6 +297,15 @@ async def matchmake(payload: MatchRequest) -> MatchResponse:
 
 @app.websocket("/ws/{channel_id}")
 async def websocket_relay(websocket: WebSocket, channel_id: str) -> None:
+    client_ip = get_client_ip(websocket.headers, websocket.client)
+    ws_conn_count = await websocket.app.state.rate_limit_script(
+        keys=[f"rl:ws_conn:{client_ip}"],
+        args=[str(MATCH_RATE_WINDOW_SECONDS)],
+    )
+    if int(ws_conn_count) > WS_CONN_RATE_LIMIT:
+        await websocket.close(code=4008, reason="Too many connections. Slow down.")
+        return
+
     await websocket.accept()
     redis_client: redis.Redis = websocket.app.state.redis
     room_key = f"room:{channel_id}"
@@ -295,18 +346,88 @@ async def websocket_relay(websocket: WebSocket, channel_id: str) -> None:
 
         async def ws_to_redis() -> None:
             violation_count = 0
+            msg_timestamps: deque[float] = deque()
 
             while True:
                 message = await websocket.receive_text()
+                now = time.monotonic()
+                while (
+                    msg_timestamps
+                    and now - msg_timestamps[0] > WS_MSG_RATE_WINDOW_SECONDS
+                ):
+                    msg_timestamps.popleft()
+                msg_timestamps.append(now)
+
                 text_to_check = message
                 message_id = None
+                parsed_dict: dict | None = None
                 try:
                     parsed = json.loads(message)
                     if isinstance(parsed, dict):
+                        parsed_dict = parsed
                         text_to_check = str(parsed.get("text", ""))
                         message_id = parsed.get("id")
                 except json.JSONDecodeError:
                     pass
+
+                if parsed_dict and parsed_dict.get("type") == "report":
+                    target_id = str(parsed_dict.get("targetId", "")).strip()
+                    if target_id:
+                        report_key = f"reports:{channel_id}:{target_id}"
+                        report_count = await redis_client.incr(report_key)
+                        await redis_client.expire(report_key, ROOM_TTL_SECONDS)
+                        await websocket.send_text(
+                            json.dumps(
+                                {
+                                    "type": "system",
+                                    "event": "report_ack",
+                                    "targetId": target_id,
+                                    "count": report_count,
+                                }
+                            )
+                        )
+                    continue
+
+                if len(msg_timestamps) > WS_MSG_RATE_LIMIT:
+                    if len(msg_timestamps) > WS_MSG_RATE_LIMIT * 2:
+                        await websocket.send_text(
+                            json.dumps(
+                                {
+                                    "type": "system",
+                                    "event": "kicked",
+                                    "reason": "Slow down — rate limit exceeded.",
+                                }
+                            )
+                        )
+                        await websocket.close(
+                            code=4008, reason="Slow down — rate limit exceeded."
+                        )
+                        return
+
+                    await websocket.send_text(
+                        json.dumps(
+                            {
+                                "type": "system",
+                                "event": "message_blocked",
+                                "messageId": message_id,
+                                "reason": "Slow down — sending too fast.",
+                            }
+                        )
+                    )
+                    continue
+
+                if len(text_to_check) > WS_MAX_MESSAGE_CHARS:
+                    await websocket.send_text(
+                        json.dumps(
+                            {
+                                "type": "system",
+                                "event": "message_blocked",
+                                "messageId": message_id,
+                                "reason": f"Message too long (max {WS_MAX_MESSAGE_CHARS} chars).",
+                            }
+                        )
+                    )
+                    continue
 
                 if BLOCKED_TERMS_PATTERN.search(text_to_check):
                     violation_count += 1

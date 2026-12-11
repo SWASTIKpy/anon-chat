@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { Check, Loader2, Search, X } from 'lucide-react';
+import { Check, Github, Loader2, Search, Star, X } from 'lucide-react';
 import { HOBBY_CATEGORIES } from '../data/hobbies';
 import { GroupSize, useChatStore } from '../store/useChatStore';
 
@@ -317,7 +317,7 @@ export function MatchmakingForm({
         )}
       </div>
 
-      <div className="pt-6">
+      <div className="space-y-2.5 pt-6">
         <button
           type="submit"
           disabled={isMatching}
@@ -346,6 +346,28 @@ export function MatchmakingForm({
             </>
           )}
         </button>
+
+        <div className="space-y-2 pt-1">
+          <a
+            href="https://github.com/SWASTIKpy/anon-chat"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-[40px] w-full items-center gap-2.5 rounded-[10px] border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-medium text-rose-400 transition hover:border-rose-500/60 hover:bg-rose-500/15 hover:text-rose-300 active:translate-y-px"
+          >
+            <Star className="h-4 w-4 shrink-0" />
+            <span>Star the repo</span>
+          </a>
+
+          <a
+            href="https://github.com/SWASTIKpy/anon-chat/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-[40px] w-full items-center gap-2.5 rounded-[10px] border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-zinc-300 transition hover:border-white/15 hover:bg-white/[0.08] hover:text-zinc-100 active:translate-y-px"
+          >
+            <Github className="h-4 w-4 shrink-0 text-zinc-400" />
+            <span>Report issues / req features</span>
+          </a>
+        </div>
       </div>
     </form>
   );
