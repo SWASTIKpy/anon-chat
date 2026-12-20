@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Check, Github, Loader2, Search, Star, X } from 'lucide-react';
-import { HOBBY_CATEGORIES } from '../data/hobbies';
+import { DEFAULT_HOBBY, HOBBY_CATEGORIES } from '../data/hobbies';
 import { GroupSize, useChatStore } from '../store/useChatStore';
 
 const AGE_GROUPS = ['18-24', '25-34', '35-44', 'Any'];
@@ -55,7 +55,13 @@ export function MatchmakingForm({
   } = useChatStore();
 
   const [activeCategoryId, setActiveCategoryId] = useState(
-    HOBBY_CATEGORIES[2].id
+    () =>
+      HOBBY_CATEGORIES.find((cat) =>
+        cat.items.some((item) => item.label === DEFAULT_HOBBY)
+      )?.id ?? HOBBY_CATEGORIES[0].id
+  );
+  const [focusedHobbyLabel, setFocusedHobbyLabel] = useState<string | null>(
+    null
   );
   const [confirmRematch, setConfirmRematch] = useState(false);
   const confirmTimerRef = useRef<number | null>(null);
@@ -104,6 +110,13 @@ export function MatchmakingForm({
   const activeCategory =
     HOBBY_CATEGORIES.find((cat) => cat.id === activeCategoryId) ??
     HOBBY_CATEGORIES[0];
+
+  const activeHintItem =
+    activeCategory.items.find((item) => item.label === focusedHobbyLabel) ??
+    activeCategory.items.find((item) =>
+      preferences.hobbies.includes(item.label)
+    ) ??
+    activeCategory.items[0];
 
   return (
     <form
@@ -223,15 +236,18 @@ export function MatchmakingForm({
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  title={category.label}
-                  onClick={() => setActiveCategoryId(category.id)}
+                  title={category.description}
+                  onClick={() => {
+                    setActiveCategoryId(category.id);
+                    setFocusedHobbyLabel(null);
+                  }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all duration-200 motion-reduce:transition-none ${
                     isActive
                       ? 'bg-[#e4e4e7] text-[#111113]'
                       : 'border border-white/10 bg-[#0b0c0e] text-zinc-400 hover:bg-white/10 hover:text-zinc-100'
                   }`}
                 >
-                  <span>{category.shortLabel}</span>
+                  <span>{category.label}</span>
                   {selectedCount > 0 && (
                     <span
                       className={`inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] tabular-nums ${
@@ -254,9 +270,14 @@ export function MatchmakingForm({
             aria-label={activeCategory.label}
             className="space-y-2.5 rounded-xl border border-white/[0.07] bg-[#0b0c0e]/70 p-3"
           >
-            <p className="text-[11px] font-medium text-zinc-400">
-              {activeCategory.label}
-            </p>
+            <div className="space-y-0.5">
+              <p className="text-xs font-medium text-zinc-200">
+                {activeCategory.label}
+              </p>
+              <p className="text-[11px] leading-snug text-zinc-400">
+                {activeCategory.description}
+              </p>
+            </div>
             <div className="flex flex-wrap gap-2">
               {activeCategory.items.map((item) => {
                 const isSelected = preferences.hobbies.includes(item.label);
@@ -266,7 +287,12 @@ export function MatchmakingForm({
                     type="button"
                     aria-pressed={isSelected}
                     title={item.description}
-                    onClick={() => toggleHobby(item.label)}
+                    onMouseEnter={() => setFocusedHobbyLabel(item.label)}
+                    onFocus={() => setFocusedHobbyLabel(item.label)}
+                    onClick={() => {
+                      setFocusedHobbyLabel(item.label);
+                      toggleHobby(item.label);
+                    }}
                     className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-left text-xs transition-all duration-200 hover:scale-[1.02] motion-reduce:transition-none motion-reduce:hover:scale-100 ${
                       isSelected
                         ? 'border-white/25 bg-white/15 font-medium text-zinc-100'
@@ -281,6 +307,14 @@ export function MatchmakingForm({
                 );
               })}
             </div>
+            {activeHintItem && (
+              <p className="min-h-[2rem] border-t border-white/[0.06] pt-2 text-[11px] leading-snug text-zinc-400">
+                <span className="font-medium text-zinc-300">
+                  {activeHintItem.label}:
+                </span>{' '}
+                {activeHintItem.description}
+              </p>
+            )}
           </div>
         </div>
 

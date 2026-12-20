@@ -5,178 +5,165 @@ export interface HobbyItem {
 
 export interface HobbyCategory {
   id: string;
-  shortLabel: string;
   label: string;
+  description: string;
   items: HobbyItem[];
 }
 
-export const DEFAULT_HOBBY = 'Indie, Rock, or Lo-Fi Music';
+export const DEFAULT_HOBBY = 'Music';
 
 export const HOBBY_CATEGORIES: HobbyCategory[] = [
   {
     id: 'gaming',
-    shortLabel: 'Gaming',
     label: 'Gaming',
+    description: 'Games to play, debate, or build.',
     items: [
       {
-        label: 'Co-op & Multiplayer Games',
-        description:
-          'Signals right away that you are down to team up and play together rather than just chatting.',
+        label: 'Co-op',
+        description: 'Multiplayer matches, shooters, and party games.',
       },
       {
-        label: 'Souls-like & Action RPGs',
-        description:
-          'For Elden Ring, Dark Souls, Sekiro, and boss-fight strategy chats.',
+        label: 'RPGs',
+        description: 'Story-heavy, souls-like, and open-world games.',
       },
       {
-        label: 'Chess & Strategy Games',
-        description:
-          'Draws analytical minds and offers an instant activity you can play together online.',
+        label: 'Strategy',
+        description: 'Chess, board games, tactics, and grand strategy.',
       },
       {
-        label: 'Indie & Story Games',
-        description:
-          'Great for bonding over narrative gems, soundtracks, and hidden indie favorites.',
+        label: 'Indie',
+        description: 'Smaller narrative gems, cozy games, and hidden hits.',
       },
       {
-        label: 'Game Development & Modding',
-        description:
-          'Bridges the gap between coding, design, and gaming.',
+        label: 'Game Dev',
+        description: 'Game engines, modding, design, and game jams.',
       },
     ],
   },
   {
-    id: 'tech-science',
-    shortLabel: 'Tech',
-    label: 'Tech & Science',
+    id: 'tech',
+    label: 'Tech',
+    description: 'Code, AI, hardware, and how things work.',
     items: [
       {
-        label: 'AI & Automation',
-        description:
-          'Great for matching with builders, tech enthusiasts, and curious problem-solvers.',
+        label: 'AI',
+        description: 'LLMs, automation, agents, and machine learning.',
       },
       {
-        label: 'Coding & Side Projects',
-        description:
-          'Connect with developers shipping weekend builds, apps, and open-source tools.',
+        label: 'Coding',
+        description: 'Side projects, apps, open source, and dev talk.',
       },
       {
-        label: 'Astronomy & Sci-Fi',
-        description:
-          'Appeals to big-picture thinkers who enjoy space, futuristic tech, or speculative concepts.',
+        label: 'Security',
+        description: 'Cybersecurity, Linux, homelabs, and privacy.',
       },
       {
-        label: 'Cybersecurity & Linux',
-        description:
-          'For homelabs, CTFs, privacy setups, and terminal tinkering.',
+        label: 'Hardware',
+        description: 'PC builds, keyboards, phones, and audio gear.',
       },
       {
-        label: 'Hardware & Gadgets',
-        description:
-          'Keyboards, PC builds, audio gear, and consumer tech debates.',
+        label: 'Space',
+        description: 'Astronomy, physics, and sci-fi futures.',
       },
     ],
   },
   {
-    id: 'pop-culture-media-reading',
-    shortLabel: 'Pop Culture',
-    label: 'Pop Culture, Media & Reading',
+    id: 'media',
+    label: 'Media',
+    description: 'Shows, movies, music, and things you consume.',
     items: [
       {
-        label: 'Manga & Webtoons',
-        description:
-          'Pairs naturally with anime and gives you ongoing storylines and chapters to debate.',
+        label: 'Music',
+        description: 'Indie, rock, lo-fi, hip-hop, and playlist swaps.',
       },
       {
-        label: 'Horror & Thriller Movies',
-        description:
-          'Much easier to bond over than a generic films tag—everyone has a take on what actually scares them.',
+        label: 'Movies',
+        description: 'Horror, thrillers, sci-fi, and film debates.',
       },
       {
-        label: 'Podcasts & Audiobooks',
-        description:
-          'Works well if you enjoy deep dives into tech, mysteries, or comedy.',
+        label: 'Anime & Manga',
+        description: 'Series, webtoons, seasonal picks, and chapter takes.',
       },
       {
-        label: 'Indie, Rock, or Lo-Fi Music',
-        description:
-          'Naming specific genres or sharing playlists sparks faster conversations than listing music alone.',
+        label: 'Books',
+        description: 'Fiction, sci-fi, fantasy, and recent reads.',
+      },
+      {
+        label: 'Podcasts',
+        description: 'Deep dives, mysteries, comedy, and audiobooks.',
       },
     ],
   },
   {
-    id: 'intellectual-deep-chats',
-    shortLabel: 'Deep Chats',
-    label: 'Intellectual & Deep Chats',
+    id: 'ideas',
+    label: 'Ideas',
+    description: 'Deep talks, big questions, and learning together.',
     items: [
       {
         label: 'Psychology',
-        description:
-          'Pairs effortlessly with philosophy for late-night chats about human behavior and mindset.',
+        description: 'Human behavior, mindset, and late-night talks.',
       },
       {
-        label: 'Language Exchange',
-        description:
-          'Attracts globally minded people who want to practice speaking or share cultural quirks.',
+        label: 'Philosophy',
+        description: 'Big questions, ethics, meaning, and debates.',
       },
       {
-        label: 'Trivia & Puzzles',
-        description:
-          'Ideal for playful, low-pressure banter with curious people.',
+        label: 'Languages',
+        description: 'Language exchange, slang, and cultural quirks.',
       },
       {
-        label: 'Creative Writing & Worldbuilding',
-        description:
-          'Connects you with storytellers, roleplayers, and avid readers.',
+        label: 'Trivia',
+        description: 'Puzzles, riddles, and quick-fire facts.',
       },
     ],
   },
   {
-    id: 'creative-visual',
-    shortLabel: 'Creative',
-    label: 'Creative & Visual',
+    id: 'creative',
+    label: 'Creative',
+    description: 'Art, sound, design, and things you make.',
     items: [
       {
-        label: '3D Modeling & Digital Art',
-        description:
-          'Connects well with creative coders, animators, and UI/UX or graphic designers.',
+        label: 'Digital Art',
+        description: 'Illustration, 3D modeling, animation, and UI design.',
       },
       {
-        label: 'Photography & Photo Editing',
-        description:
-          'One of the most popular visual hobbies on social apps and an easy excuse to swap favorite shots.',
+        label: 'Photography',
+        description: 'Street, portrait, film shots, and photo editing.',
       },
       {
-        label: 'Video Editing & Filmmaking',
-        description:
-          'Great for matching with fellow creators, cinephiles, and visual storytellers.',
+        label: 'Filmmaking',
+        description: 'Video editing, cinematography, and storytelling.',
       },
       {
-        label: 'Playing an Instrument or Music Production',
-        description:
-          'Catches the eye of fellow musicians and dedicated music fans alike.',
+        label: 'Music Making',
+        description: 'Instruments, beats, mixing, and songwriting.',
+      },
+      {
+        label: 'Writing',
+        description: 'Stories, poetry, scripts, and worldbuilding.',
       },
     ],
   },
   {
-    id: 'lifestyle-active-social',
-    shortLabel: 'Lifestyle',
-    label: 'Lifestyle, Active & Social',
+    id: 'lifestyle',
+    label: 'Lifestyle',
+    description: 'Food, fitness, travel, and everyday life.',
     items: [
       {
-        label: 'Cooking & Coffee',
-        description:
-          'Universally relatable tags that keep chats light—everyone has a go-to comfort meal or caffeine order.',
+        label: 'Food & Coffee',
+        description: 'Cooking, recipes, cafés, and comfort meals.',
       },
       {
-        label: 'Running, Cycling, or Martial Arts',
-        description:
-          'More vivid than fitness and helps you connect with people who share your exact workout style.',
+        label: 'Fitness',
+        description: 'Gym, running, cycling, and martial arts.',
       },
       {
-        label: 'Hiking & Travel',
-        description:
-          'Consistently among the highest-matching tags for trading trip stories and bucket-list spots.',
+        label: 'Travel',
+        description: 'Hiking, road trips, and bucket-list places.',
+      },
+      {
+        label: 'Casual',
+        description: 'Low-pressure hangouts, daily rants, and random chats.',
       },
     ],
   },
