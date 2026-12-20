@@ -129,7 +129,7 @@ export function MatchmakingForm({
         {!inModal && (
           <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
             <h1 className="text-[15px] font-semibold tracking-[-0.015em] text-zinc-100">
-              anon.chat
+              anon-texts
             </h1>
             {channel_id && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-400 ring-1 ring-emerald-500/25">
